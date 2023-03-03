@@ -726,10 +726,10 @@ EXTERN_C_BEGIN
 # endif
 
 # if defined(__EMSCRIPTEN__) || defined(EMSCRIPTEN)
+#   define WEBASSEMBLY
 #   ifndef EMSCRIPTEN
 #     define EMSCRIPTEN
 #   endif
-#   define I386
 #   define mach_type_known
 # endif
 
@@ -1488,20 +1488,6 @@ EXTERN_C_BEGIN
         extern int etext[];
 #       define DATASTART ((ptr_t)((((word)(etext)) + 0xfff) & ~(word)0xfff))
 #       define STACKBOTTOM ((ptr_t)0x3ffff000)
-#   endif
-#   ifdef EMSCRIPTEN
-#     define OS_TYPE "EMSCRIPTEN"
-#     define DATASTART (ptr_t)ALIGNMENT
-#     define DATAEND (ptr_t)ALIGNMENT
-      /* Emscripten does emulate mmap and munmap, but those should  */
-      /* not be used in the collector, since WebAssembly lacks the  */
-      /* native support of memory mapping.  Use sbrk() instead.     */
-#     undef USE_MMAP
-#     undef USE_MUNMAP
-#     define STACK_GROWS_DOWN
-#     if defined(GC_THREADS) && !defined(CPPCHECK)
-#       error No threads support yet
-#     endif
 #   endif
 #   if defined(__QNX__)
 #     define OS_TYPE "QNX"
@@ -2685,6 +2671,29 @@ EXTERN_C_BEGIN
       /* Nothing specific. */
 #   endif
 # endif /* RISCV */
+
+# ifdef WEBASSEMBLY
+#   define MACH_TYPE "WEBASSEMBLY"
+#   define CPP_WORDSZ 32
+#   if defined(__wasm64__) && !defined(CPPCHECK)
+#     error 64-bit WebAssembly is not yet supported
+#   endif
+#   define ALIGNMENT 4
+#   ifdef EMSCRIPTEN
+#     define OS_TYPE "EMSCRIPTEN"
+#     define DATASTART (ptr_t)ALIGNMENT
+#     define DATAEND (ptr_t)ALIGNMENT
+      /* Emscripten does emulate mmap and munmap, but those should  */
+      /* not be used in the collector, since WebAssembly lacks the  */
+      /* native support of memory mapping.  Use sbrk() instead.     */
+#     undef USE_MMAP
+#     undef USE_MUNMAP
+#     define STACK_GROWS_DOWN
+#     if defined(GC_THREADS) && !defined(CPPCHECK)
+#       error No threads support yet
+#     endif
+#   endif
+# endif /* WEBASSEMBLY */
 
 #if defined(__GLIBC__) && !defined(DONT_USE_LIBC_PRIVATES)
   /* Use glibc's stack-end marker. */
