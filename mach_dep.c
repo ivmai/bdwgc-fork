@@ -309,9 +309,21 @@
 /* ctxt is either a pointer to a ucontext_t we generated, or NULL.      */
 GC_ATTR_NO_SANITIZE_ADDR
 GC_INNER void GC_with_callee_saves_pushed(void (*fn)(ptr_t, void *),
-                                          volatile ptr_t arg)
+                                          ptr_t arg)
 {
   volatile ptr_t context = NULL;
+# if defined(EMSCRIPTEN) || defined(HAVE_BUILTIN_UNWIND_INIT) \
+     || defined(HAVE_PUSH_REGS) || (defined(NO_CRT) && defined(MSWIN32)) \
+     || !(defined(MSWIN32) || defined(MSWINCE) || defined(UTS4) \
+          || defined(OS2) || defined(CX_UX) || defined(__CC_ARM) \
+          || defined(LINUX) || defined(EWS4800) || defined(RTEMS) \
+          || defined(DJGPP))
+#   define volatile_arg arg
+# else
+    volatile ptr_t volatile_arg = arg;
+                        /* To avoid 'arg might be clobbered by setjmp'  */
+                        /* warning produced by some compilers.          */
+# endif
 
 # if defined(HAVE_PUSH_REGS)
     GC_push_regs();
@@ -424,7 +436,7 @@ GC_INNER void GC_with_callee_saves_pushed(void (*fn)(ptr_t, void *),
 # endif /* !HAVE_PUSH_REGS */
   /* TODO: context here is sometimes just zero.  At the moment, the     */
   /* callees don't really need it.                                      */
-  fn(arg, (/* no volatile */ void *)context);
+  fn(volatile_arg, (/* no volatile */ void *)context);
 # if !defined(EMSCRIPTEN) && !defined(STACK_NOT_SCANNED)
 #   if defined(HAVE_PUSH_REGS)
       /* Just discourage the compiler from treating the above as    */
@@ -450,6 +462,7 @@ GC_INNER void GC_with_callee_saves_pushed(void (*fn)(ptr_t, void *),
 #     endif
 #   endif
 # endif
+# undef volatile_arg
 }
 
 #endif /* !PLATFORM_MACH_DEP && !SN_TARGET_PSP2 */
