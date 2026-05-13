@@ -2674,11 +2674,13 @@ EXTERN_C_BEGIN
 
 # ifdef WEBASSEMBLY
 #   define MACH_TYPE "WEBASSEMBLY"
-#   define CPP_WORDSZ 32
-#   if defined(__wasm64__) && !defined(CPPCHECK)
-#     error 64-bit WebAssembly is not yet supported
+#   if defined(__wasm64__)
+#     define CPP_WORDSZ 64
+#     define ALIGNMENT 8
+#   else
+#     define CPP_WORDSZ 32
+#     define ALIGNMENT 4
 #   endif
-#   define ALIGNMENT 4
 #   ifdef EMSCRIPTEN
 #     define OS_TYPE "EMSCRIPTEN"
 #     define DATASTART (ptr_t)ALIGNMENT
