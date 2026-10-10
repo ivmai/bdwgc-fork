@@ -1261,6 +1261,10 @@ static void fork_prepare_proc(void)
         GC_unblock_gc_signals();
 #   endif
 
+      /* Acquiring the allocator lock (GC_lock might sleep in           */
+      /* nanosleep) and the following waits may include cancellation    */
+      /* points.                                                        */
+      DISABLE_CANCEL(cancel_state);
     /* Acquire all relevant locks, so that after releasing the locks    */
     /* the child will see a consistent state in which monitor           */
     /* invariants hold.  Unfortunately, we can't acquire libc locks     */
@@ -1269,8 +1273,6 @@ static void fork_prepare_proc(void)
     /* Wait for an ongoing GC to finish, since we can't finish it in    */
     /* the (one remaining thread in) the child.                         */
       LOCK();
-      DISABLE_CANCEL(cancel_state);
-      /* Following waits may include cancellation points.   */
       registered = is_thread_registered_inner();
       if (registered) {
         /* fork() is called from a thread registered in the collector. */
@@ -2002,8 +2004,12 @@ GC_API int GC_CALL GC_unregister_my_thread(void)
     IF_CANCEL(int cancel_state;)
     DCL_LOCK_STATE;
 
-    LOCK();
+    /* GC_lock() might sleep in nanosleep(), which is a cancellation    */
+    /* point, thus cancellation is disabled before acquiring the        */
+    /* allocator lock.  Otherwise, a pending cancellation request would */
+    /* terminate the thread here leaving it registered.                 */
     DISABLE_CANCEL(cancel_state);
+    LOCK();
     /* Wait until no collection is in progress (and, hence, no part     */
     /* of our stack is still on the mark stack) before we remove this   */
     /* thread.                                                          */
@@ -2016,8 +2022,8 @@ GC_API int GC_CALL GC_unregister_my_thread(void)
 #   endif
     GC_ASSERT(THREAD_EQUAL(me->id, self));
     GC_unregister_my_thread_inner(me);
-    RESTORE_CANCEL(cancel_state);
     UNLOCK();
+    RESTORE_CANCEL(cancel_state);
     return GC_SUCCESS;
 }
 
@@ -2035,12 +2041,18 @@ GC_INNER_PTHRSTART void GC_thread_exit_proc(void *arg)
         GC_log_printf("Called GC_thread_exit_proc on %p, gc_thread= %p\n",
                       (void *)(word)((GC_thread)arg)->id, arg);
 #   endif
-    LOCK();
+    /* Cancellation is disabled before acquiring the allocator lock, as */
+    /* GC_lock() might sleep in nanosleep(), which is a cancellation    */
+    /* point.  When the thread start routine returns, this function is  */
+    /* called by pthread_cleanup_pop(1) after it is removed from the    */
+    /* cleanup stack, thus a pending cancellation request acted on here */
+    /* would terminate the thread without unregistering it.             */
     DISABLE_CANCEL(cancel_state);
+    LOCK();
     GC_wait_for_gc_completion();
     GC_unregister_my_thread_inner((GC_thread)arg);
-    RESTORE_CANCEL(cancel_state);
     UNLOCK();
+    RESTORE_CANCEL(cancel_state);
 }
 
 #if !defined(SN_TARGET_ORBIS) && !defined(SN_TARGET_PSP2)
