@@ -3257,7 +3257,8 @@ GC_INNER void *GC_store_debug_info_inner(void *p, word sz, const char *str,
 # define DATASTART_IS_FUNC
 #endif /* DATASTART_USES_BSDGETDATASTART */
 
-#if defined(WRAP_MARK_SOME) && (defined(MSWIN32) || !defined(__GNUC__))
+#if defined(WRAP_MARK_SOME) \
+    && (defined(MSWIN32) || defined(MSWINCE) || !defined(__GNUC__))
 #  ifdef THREADS
 /* EXCEPTION_GUARD_PAGE might be raised when the marker reads a guard   */
 /* page of a suspended thread which was frozen while growing its stack; */

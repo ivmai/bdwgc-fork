@@ -3208,6 +3208,19 @@ EXTERN_C_BEGIN
 # define WRAP_MARK_SOME
 #endif
 
+/* The asm implementation of Windows SEH (that could be enabled on      */
+/* demand by defining USE_ASM_SEH macro) in GC_mark_some() is supported */
+/* only for GCC/Clang compiler targeting Windows/x86.  Note that the    */
+/* implementation relies on the standard function prologue and the      */
+/* frame pointer not being omitted, thus the collector (or mark.c file, */
+/* at least) should be built with -fno-omit-frame-pointer option in     */
+/* this case, however there is no predefined macro to check whether the */
+/* frame pointer is omitted or not.                                     */
+#if !(defined(WRAP_MARK_SOME) && defined(__GNUC__) && defined(I386) \
+      && (defined(MSWIN32) || defined(MSWINCE)))
+# undef USE_ASM_SEH
+#endif
+
 #if defined(FREEBSD) && defined(PARALLEL_MARK) && defined(REDIRECT_MALLOC)
   /* Prevent calling redirected strdup() from a marker thread.  */
 # undef HAVE_PTHREAD_SETNAME_NP_WITH_TID
