@@ -311,14 +311,20 @@ GC_ATTR_NO_SANITIZE_ADDR
 GC_INNER void GC_with_callee_saves_pushed(void (*fn)(ptr_t, void *),
                                           volatile ptr_t arg)
 {
-  volatile int dummy;
-  volatile ptr_t context = 0;
+  volatile ptr_t context = NULL;
 
 # if defined(HAVE_PUSH_REGS)
     GC_push_regs();
 # elif defined(EMSCRIPTEN)
     /* No-op, "registers" are pushed in GC_push_other_roots().  */
 # else
+#   ifndef HAVE_BUILTIN_UNWIND_INIT
+#     if defined(NO_CRT) && defined(MSWIN32)
+        CONTEXT regs[1];
+#     else
+        jmp_buf regs;
+#     endif
+#   endif
 #   if defined(UNIX_LIKE) && !defined(NO_GETCONTEXT)
       /* Older versions of Darwin seem to lack getcontext().    */
       /* ARM and MIPS Linux often doesn't support a real        */
@@ -388,14 +394,12 @@ GC_INNER void GC_with_callee_saves_pushed(void (*fn)(ptr_t, void *),
         /* the stack.                                                   */
         __builtin_unwind_init();
 #     elif defined(NO_CRT) && defined(MSWIN32)
-        CONTEXT ctx;
-        RtlCaptureContext(&ctx);
+        RtlCaptureContext(regs);
 #     else
         /* Generic code                          */
         /* The idea is due to Parag Patel at HP. */
         /* We're not sure whether he would like  */
         /* to be acknowledged for it or not.     */
-        jmp_buf regs;
         word *i = (word *)&regs[0];
         ptr_t lim = (ptr_t)(&regs[0]) + sizeof(regs);
 
@@ -421,10 +425,31 @@ GC_INNER void GC_with_callee_saves_pushed(void (*fn)(ptr_t, void *),
   /* TODO: context here is sometimes just zero.  At the moment, the     */
   /* callees don't really need it.                                      */
   fn(arg, (/* no volatile */ void *)context);
-  /* Strongly discourage the compiler from treating the above   */
-  /* as a tail-call, since that would pop the register          */
-  /* contents before we get a chance to look at them.           */
-  GC_noop1(COVERT_DATAFLOW(&dummy));
+# if !defined(EMSCRIPTEN) && !defined(STACK_NOT_SCANNED)
+#   if defined(HAVE_PUSH_REGS)
+      /* Just discourage the compiler from treating the above as    */
+      /* a tail-call.                                               */
+      GC_noop1(0);
+#   else
+#     if defined(CPPCHECK) && !defined(HAVE_BUILTIN_UNWIND_INIT)
+        (void)regs;
+#     endif
+      /* Keep the saved registers live across fn() call. */
+#     if defined(UNIX_LIKE) && !defined(NO_GETCONTEXT)
+        GC_reachable_here(&ctxt);
+#       ifndef HAVE_BUILTIN_UNWIND_INIT
+          if (NULL == context)
+            GC_reachable_here(regs);
+#       endif
+#     else
+#       ifdef HAVE_BUILTIN_UNWIND_INIT
+          GC_noop1(0);
+#       else
+          GC_reachable_here(regs);
+#       endif
+#     endif
+#   endif
+# endif
 }
 
 #endif /* !PLATFORM_MACH_DEP && !SN_TARGET_PSP2 */
