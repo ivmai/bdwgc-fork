@@ -503,7 +503,7 @@ STATIC void GC_remove_roots_inner(ptr_t b, ptr_t e)
   }
 #endif /* !NO_DEBUGGING */
 
-GC_INNER ptr_t GC_approx_sp(void)
+GC_ATTR_NOINLINE GC_INNER ptr_t GC_approx_sp(void)
 {
     volatile word sp;
 #   if ((defined(E2K) && defined(__clang__)) \

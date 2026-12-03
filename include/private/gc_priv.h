@@ -1992,7 +1992,7 @@ GC_INNER void GC_free_valid_ds_bitmap(hdr *hhdr);
 
 /* Important internal collector routines */
 
-GC_INNER ptr_t GC_approx_sp(void);
+GC_ATTR_NOINLINE GC_INNER ptr_t GC_approx_sp(void);
 
 GC_INNER GC_bool GC_should_collect(void);
 
