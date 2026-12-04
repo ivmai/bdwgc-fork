@@ -1431,9 +1431,22 @@ GC_API void GC_CALL GC_init(void)
 #   endif
 #   ifndef DONT_USE_ATEXIT
       if (GC_find_leak) {
-        /* This is to give us at least one chance to detect leaks.        */
-        /* This may report some very benign leaks, but ...                */
-        atexit(GC_exit_check);
+#       ifndef GC_NO_DEINIT
+          static GC_bool atexit_registered;
+
+          /* Prevent duplicate GC_exit_check() registration if the  */
+          /* collector is reinitialized.                            */
+          if (!atexit_registered)
+#       endif
+        {
+#         ifndef GC_NO_DEINIT
+            /* Note: atexit_registered should not be reset by GC_deinit(). */
+            atexit_registered = TRUE;
+#         endif
+          /* This is to give us at least one chance to detect leaks.    */
+          /* This may report some very benign leaks, but ...            */
+          atexit(GC_exit_check);
+        }
       }
 #   endif
 
