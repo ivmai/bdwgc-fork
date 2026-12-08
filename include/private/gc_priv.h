@@ -1444,6 +1444,12 @@ struct _GC_arrays {
         /* obtained scratch area.                               */
         /* Used by GC_register_dynamic_libraries().             */
 # endif
+# if defined(MMAP_SUPPORTED) && !defined(MSWIN_XBOX1)
+        /* An address hint for mmap() to get adjacent memory    */
+        /* regions from OS, when possible.                      */
+#   define GC_unix_mmap_last_addr GC_arrays._unix_mmap_last_addr
+    word _unix_mmap_last_addr;
+# endif
 # if defined(GC_ASSERTIONS) || defined(INCLUDE_LINUX_THREAD_DESCR) \
      || (defined(KEEP_BACK_PTRS) && ALIGNMENT == 1)
 #   define SET_REAL_HEAP_BOUNDS

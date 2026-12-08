@@ -2303,7 +2303,6 @@ void GC_register_data_segments(void)
   STATIC ptr_t GC_unix_mmap_get_mem(size_t bytes)
   {
     void *result;
-    static ptr_t last_addr = HEAP_START;
 
 #   ifndef USE_MMAP_ANON
       static GC_bool initialized = FALSE;
@@ -2329,21 +2328,24 @@ void GC_register_data_segments(void)
 
     GC_ASSERT(GC_page_size != 0);
     if (bytes & (GC_page_size - 1)) ABORT("Bad GET_MEM arg");
-    result = mmap(last_addr, bytes, (PROT_READ | PROT_WRITE)
-                                    | (GC_pages_executable ? PROT_EXEC : 0),
+    if (EXPECT(GC_unix_mmap_last_addr == 0, FALSE))
+      GC_unix_mmap_last_addr = (word)HEAP_START;
+    result = mmap((ptr_t)GC_unix_mmap_last_addr, bytes,
+                  (PROT_READ | PROT_WRITE)
+                      | (GC_pages_executable ? PROT_EXEC : 0),
                   GC_MMAP_FLAGS | OPT_MAP_ANON, zero_fd, 0/* offset */);
 #   undef IGNORE_PAGES_EXECUTABLE
 
     if (EXPECT(MAP_FAILED == result, FALSE)) {
-      if (HEAP_START == last_addr && GC_pages_executable
+      if ((word)HEAP_START == GC_unix_mmap_last_addr && GC_pages_executable
           && (EACCES == errno || EPERM == errno))
         ABORT("Cannot allocate executable pages");
       return NULL;
     }
-    last_addr = (ptr_t)(((word)result + bytes + GC_page_size - 1)
-                        & ~(word)(GC_page_size - 1));
+    GC_unix_mmap_last_addr = ((word)result + bytes + GC_page_size - 1)
+                             & ~(word)(GC_page_size - 1);
 #   if !defined(LINUX)
-      if (last_addr == 0) {
+      if (GC_unix_mmap_last_addr == 0) {
         /* Oops.  We got the end of the address space.  This isn't      */
         /* usable by arbitrary C code, since one-past-end pointers      */
         /* don't work, so we discard it and try again.                  */
@@ -2352,7 +2354,7 @@ void GC_register_data_segments(void)
         return GC_unix_mmap_get_mem(bytes);
       }
 #   else
-      GC_ASSERT(last_addr != 0);
+      GC_ASSERT(GC_unix_mmap_last_addr != 0);
 #   endif
     if (((word)result % HBLKSIZE) != 0)
       ABORT(
