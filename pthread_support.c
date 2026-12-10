@@ -2468,6 +2468,18 @@ GC_INNER_PTHRSTART GC_thread GC_start_rtn_prepare_thread(
 #endif /* !SN_TARGET_ORBIS && !SN_TARGET_PSP2 */
 
 #if defined(USE_SPIN_LOCK) || !defined(NO_PTHREAD_TRYLOCK)
+/* Something that is unlikely to be optimized away, at least.   */
+# if defined(AARCH64) && defined(__GNUC__)
+/* Note: isb is the usual longer hint compared to yield.        */
+#   define SPIN_HINT() __asm__ __volatile__("isb" : : : "memory")
+# elif (defined(I386) || defined(X86_64)) && defined(__GNUC__)
+#   define SPIN_HINT() __asm__ __volatile__("pause" : : : "memory")
+# elif defined(__GNUC__) /* for other CPU architectures */
+#   define SPIN_HINT() __asm__ __volatile__("" : : : "memory")
+# else
+#   define SPIN_HINT() GC_noop1(0)
+# endif
+
 /* Spend a few cycles in a way that can't introduce contention with     */
 /* other threads.                                                       */
 #define GC_PAUSE_SPIN_CYCLES 10
@@ -2475,15 +2487,8 @@ STATIC void GC_pause(void)
 {
     int i;
 
-    for (i = 0; i < GC_PAUSE_SPIN_CYCLES; ++i) {
-        /* Something that's unlikely to be optimized away. */
-#     if defined(AO_HAVE_compiler_barrier) \
-         && !defined(BASE_ATOMIC_OPS_EMULATED)
-        AO_compiler_barrier();
-#     else
-        GC_noop1(i);
-#     endif
-    }
+    for (i = 0; i < GC_PAUSE_SPIN_CYCLES; ++i)
+        SPIN_HINT();
 }
 #endif
 
