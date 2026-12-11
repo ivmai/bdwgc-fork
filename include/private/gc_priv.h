@@ -369,7 +369,14 @@ EXTERN_C_BEGIN
 # ifndef GC_TOGGLE_REFS_NOT_NEEDED
     GC_INNER void GC_process_togglerefs(void);
                         /* Process the toggle-refs before GC starts.    */
+
+    GC_INNER void GC_mark_togglerefs(void);
+                        /* Mark the objects reachable from the          */
+                        /* collector internal structures only (i.e. the */
+                        /* toggle-ref array which is not scanned by the */
+                        /* roots-pushing code).                         */
 # endif
+
 # ifndef SMALL_CONFIG
     GC_INNER void GC_print_finalization_stats(void);
 # endif

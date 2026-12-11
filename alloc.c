@@ -1166,6 +1166,12 @@ STATIC void GC_finish_collection(void)
       unsigned kind;
       ptr_t q;
 
+#     if !defined(GC_NO_FINALIZATION) && !defined(GC_TOGGLE_REFS_NOT_NEEDED)
+        /* Mark the objects reachable from the collector internal   */
+        /* structures only to prevent such objects to be reported   */
+        /* as leaked ones and freed by GC_print_all_errors().       */
+        GC_mark_togglerefs();
+#     endif
       for (kind = 0; kind < GC_n_kinds; kind++) {
         for (size = 1; size <= MAXOBJGRANULES; size++) {
           q = (ptr_t)GC_obj_kinds[kind].ok_freelist[size];

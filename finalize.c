@@ -352,7 +352,7 @@ GC_API int GC_CALL GC_unregister_disappearing_link(void * * link)
     }
   }
 
-  STATIC void GC_mark_togglerefs(void)
+  GC_INNER void GC_mark_togglerefs(void)
   {
     size_t i;
     if (NULL == GC_toggleref_arr)
