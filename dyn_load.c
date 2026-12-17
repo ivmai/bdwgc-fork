@@ -125,7 +125,7 @@ STATIC GC_has_static_roots_func GC_has_static_roots = 0;
 #   include <link.h>
 # endif /* HOST_ANDROID */
 # if (defined(HOST_ANDROID) && !defined(GC_DONT_DEFINE_LINK_MAP) \
-      && !(__ANDROID_API__ >= 21)) || defined(SERENITY)
+      && __ANDROID_API__ < 21) || defined(SERENITY)
       /* link_map and r_debug are defined in link.h of NDK r10+.        */
       /* bionic/linker/linker.h defines them too but the header         */
       /* itself is a C++ one starting from Android 4.3.                 */
@@ -162,9 +162,9 @@ STATIC GC_has_static_roots_func GC_has_static_roots = 0;
 #        define ElfW(type) Elf64_##type
 #      endif
 #    elif defined(NETBSD) || defined(OPENBSD)
-#      if ELFSIZE == 32
+#      if defined(ELFSIZE) && ELFSIZE == 32
 #        define ElfW(type) Elf32_##type
-#      elif ELFSIZE == 64
+#      elif defined(ELFSIZE) && ELFSIZE == 64
 #        define ElfW(type) Elf64_##type
 #      else
 #        error Missing ELFSIZE define
@@ -431,7 +431,7 @@ GC_INNER GC_bool GC_register_main_static_data(void)
 #endif /* __GLIBC__ >= 2 || HOST_ANDROID */
 
 #if defined(__DragonFly__) || defined(__FreeBSD_kernel__) \
-    || (defined(FREEBSD) && __FreeBSD__ >= 7)
+    || (defined(__FreeBSD__) && __FreeBSD__ >= 7)
   /* On the FreeBSD system, any target system at major version 7 shall   */
   /* have dl_iterate_phdr; therefore, we need not make it weak as below. */
 # ifndef HAVE_DL_ITERATE_PHDR

@@ -185,7 +185,7 @@ by UseGC.  GC is an alias for UseGC, unless GC_NAME_CONFLICT is defined.
 
 #ifndef GC_NEW_DELETE_NEED_THROW
 # define GC_DECL_NEW_THROW /* empty */
-#elif __cplusplus >= 201703L || _MSVC_LANG >= 201703L
+#elif __cplusplus >= 201703L || (defined(_MSVC_LANG) && _MSVC_LANG >= 201703L)
   // The "dynamic exception" syntax had been deprecated in C++11
   // and was removed in C++17.
 # define GC_DECL_NEW_THROW noexcept(false)
@@ -347,7 +347,8 @@ inline void* operator new(size_t size, GC_NS_QUALIFY(GCPlacement) gcp,
     GC_FREE(obj);
   }
 
-# if __cplusplus >= 201402L || _MSVC_LANG >= 201402L // C++14
+# if __cplusplus >= 201402L \
+     || (defined(_MSVC_LANG) && _MSVC_LANG >= 201402L) // C++14
     inline void operator delete(void* obj, size_t size) GC_NOEXCEPT {
       (void)size; // size is ignored
       GC_FREE(obj);

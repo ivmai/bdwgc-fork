@@ -240,7 +240,7 @@ typedef int GC_bool;
 #ifndef GC_ATTR_NOINLINE
 # if GC_GNUC_PREREQ(4, 0)
 #   define GC_ATTR_NOINLINE __attribute__((__noinline__))
-# elif _MSC_VER >= 1400
+# elif defined(_MSC_VER) && _MSC_VER >= 1400
 #   define GC_ATTR_NOINLINE __declspec(noinline)
 # else
 #   define GC_ATTR_NOINLINE /* empty */
@@ -837,7 +837,7 @@ EXTERN_C_END
   /* Darwin versions.  This now defaults to the (older) names           */
   /* without __, thus hopefully, not breaking any existing              */
   /* Makefile.direct builds.                                            */
-# if __DARWIN_UNIX03
+# if defined(__DARWIN_UNIX03) && __DARWIN_UNIX03
 #   define THREAD_FLD_NAME(x) __ ## x
 # else
 #   define THREAD_FLD_NAME(x) x
@@ -855,7 +855,7 @@ EXTERN_C_END
 #  include <pthread.h> /* for pthread_t */
 #endif
 
-#if __STDC_VERSION__ >= 201112L
+#if defined(__STDC_VERSION__) && __STDC_VERSION__ >= 201112L
 # include <assert.h> /* for static_assert */
 #endif
 
@@ -3090,10 +3090,11 @@ GC_INNER void *GC_store_debug_info_inner(void *p, word sz, const char *str,
 #endif
 
 /* Check a compile time assertion at compile time.      */
-#if _MSC_VER >= 1700
+#if defined(_MSC_VER) && _MSC_VER >= 1700
 # define GC_STATIC_ASSERT(expr) \
                 static_assert(expr, "static assertion failed: " #expr)
-#elif defined(static_assert) && __STDC_VERSION__ >= 201112L
+#elif defined(static_assert) && defined(__STDC_VERSION__) \
+        && __STDC_VERSION__ >= 201112L
 # define GC_STATIC_ASSERT(expr) static_assert(expr, #expr)
 #elif defined(mips) && !defined(__GNUC__)
 /* DOB: MIPSPro C gets an internal error taking the sizeof an array type.

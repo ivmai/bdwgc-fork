@@ -2006,7 +2006,7 @@ void enable_incremental_mode(void)
 # include "private/msvc_dbg.h"
 #endif
 
-#if defined(_DEBUG) && (_MSC_VER >= 1900) /* VS 2015+ */
+#if defined(_MSC_VER) && defined(_DEBUG) && _MSC_VER >= 1900 /* VS 2015+ */
 # ifndef _CRTDBG_MAP_ALLOC
 #   define _CRTDBG_MAP_ALLOC
 # endif

@@ -253,7 +253,7 @@
 #   define GC_ATTR_MALLOC /* empty */
 # elif GC_GNUC_PREREQ(3, 1)
 #   define GC_ATTR_MALLOC __attribute__((__malloc__))
-# elif defined(_MSC_VER) && (_MSC_VER >= 1900) && !defined(__EDG__)
+# elif defined(_MSC_VER) && _MSC_VER >= 1900 && !defined(__EDG__)
 #   define GC_ATTR_MALLOC \
                 __declspec(allocator) __declspec(noalias) __declspec(restrict)
 # elif defined(_MSC_VER) && _MSC_VER >= 1400
@@ -266,7 +266,7 @@
 #ifndef GC_ATTR_ALLOC_SIZE
   /* 'alloc_size' attribute improves __builtin_object_size correctness. */
 # undef GC_ATTR_CALLOC_SIZE
-# ifdef __clang__
+# if defined(__clang__) && defined(__has_attribute)
 #   if __has_attribute(__alloc_size__)
 #     define GC_ATTR_ALLOC_SIZE(argnum) __attribute__((__alloc_size__(argnum)))
 #     define GC_ATTR_CALLOC_SIZE(n, s) __attribute__((__alloc_size__(n, s)))
@@ -323,7 +323,8 @@
 # if !defined(__native_client__)
 #   include <features.h>
 # endif
-# if (__GLIBC__ == 2 && __GLIBC_MINOR__ >= 1 || __GLIBC__ > 2) \
+# if defined(__GLIBC__) \
+        && (__GLIBC__ == 2 && __GLIBC_MINOR__ >= 1 || __GLIBC__ > 2) \
         && !defined(__ia64__) \
         && !defined(GC_MISSING_EXECINFO_H) \
         && !defined(GC_HAVE_BUILTIN_BACKTRACE)
@@ -436,7 +437,8 @@
 #ifdef __cplusplus
 
 #ifndef GC_ATTR_EXPLICIT
-# if __cplusplus >= 201103L && !defined(__clang__) || _MSVC_LANG >= 201103L \
+# if __cplusplus >= 201103L && !defined(__clang__) \
+     || (defined(_MSVC_LANG) && _MSVC_LANG >= 201103L) \
      || defined(CPPCHECK)
 #   define GC_ATTR_EXPLICIT explicit
 # else
@@ -453,7 +455,8 @@
 #   ifndef GC_NEW_ABORTS_ON_OOM
 #     define GC_NEW_ABORTS_ON_OOM
 #   endif
-# elif __cplusplus >= 201103L || _MSVC_LANG >= 201103L
+# elif __cplusplus >= 201103L \
+     || (defined(_MSVC_LANG) && _MSVC_LANG >= 201103L)
 #   define GC_NOEXCEPT noexcept
 # else
 #   define GC_NOEXCEPT throw()

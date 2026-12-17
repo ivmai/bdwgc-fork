@@ -573,7 +573,8 @@ EXTERN_C_BEGIN
 #   define MSWINCE
 #   define mach_type_known
 # else
-#   if ((defined(_MSDOS) || defined(_MSC_VER)) && (_M_IX86 >= 300)) \
+#   if ((defined(_MSDOS) || defined(_MSC_VER)) && defined(_M_IX86) \
+        && _M_IX86 >= 300) \
        || (defined(_WIN32) && !defined(__CYGWIN32__) && !defined(__CYGWIN__) \
            && !defined(__INTERIX) && !defined(SYMBIAN))
 #     if defined(__LP64__) || defined(_M_X64)
@@ -2266,11 +2267,11 @@ EXTERN_C_BEGIN
 #   ifdef DARWIN
       /* OS X, iOS */
 #     define STACKBOTTOM ((ptr_t)0x16fdfffff)
-#     if TARGET_OS_IPHONE
+#     if defined(TARGET_OS_IPHONE) && TARGET_OS_IPHONE
         /* MPROTECT_VDB causes use of non-public API like exc_server,   */
         /* this could be a reason for blocking the client application   */
         /* in the store.                                                */
-#     elif TARGET_OS_OSX
+#     elif defined(TARGET_OS_OSX) && TARGET_OS_OSX
 #       define MPROTECT_VDB
 #     endif
 #   endif
@@ -2794,7 +2795,7 @@ EXTERN_C_BEGIN
 # define GETPAGESIZE() (unsigned)getpagesize()
 #endif
 
-#if defined(HOST_ANDROID) && !(__ANDROID_API__ >= 23) \
+#if defined(HOST_ANDROID) && __ANDROID_API__ < 23 \
     && ((defined(MIPS) && (CPP_WORDSZ == 32)) \
         || defined(ARM32) || defined(I386) /* but not x32 */)
   /* tkill() exists only on arm32/mips(32)/x86. */
@@ -2819,8 +2820,10 @@ EXTERN_C_BEGIN
 # define SUNOS5SIGS
 #endif
 
-#if defined(FREEBSD) && (defined(__DragonFly__) || __FreeBSD__ >= 4 \
-                         || __FreeBSD_kernel__ >= 4 || defined(__GLIBC__))
+#if defined(FREEBSD) \
+    && (defined(__DragonFly__) || defined(__GLIBC__) \
+        || (defined(__FreeBSD_kernel__) && __FreeBSD_kernel__ >= 4) \
+        || (defined(__FreeBSD__) && __FreeBSD__ >= 4))
 # define SUNOS5SIGS
 #endif
 
