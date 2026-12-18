@@ -153,10 +153,14 @@ class C: public GC_NS_QUALIFY(gc_cleanup), public A { public:
         left = right = 0;
         level = -123456;}
     static void Test() {
-        if (GC_is_incremental_mode() && nFreed < (nAllocated / 5) * 4) {
-          // An explicit GC might be needed to reach the expected number
-          // of the finalized objects.
-          GC_gcollect();
+        if (GC_is_incremental_mode()) {
+          // Explicit garbage collections might be needed to reach the
+          // expected number of the finalized objects.  Finalization of
+          // a tree of objects could require several cycles because the
+          // finalizer clears the links to the child objects.
+          int i;
+          for (i = 0; i < 3 && nFreed < (nAllocated / 5) * 4; i++)
+            GC_gcollect();
         }
         my_assert(nFreed <= nAllocated);
 #       ifndef GC_NO_FINALIZATION
