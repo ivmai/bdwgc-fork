@@ -1779,6 +1779,7 @@ EXTERN_C_BEGIN
 
 # ifdef SW_64
 #   define MACH_TYPE "SW_64"
+#   define ALIGNMENT 8
 #   define CPP_WORDSZ 64
 #   ifdef LINUX
 #     ifdef __ELF__
